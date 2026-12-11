@@ -1,0 +1,27 @@
+---
+# Which issues and PRs of the organization go to which project board.
+# Used by .github/workflows/sync.yml; see README.md.
+
+org: osism
+
+# Boards by name; the number is the one in the project URL,
+# e.g. https://github.com/orgs/osism/projects/20
+boards:
+  human: 20  # Human Board
+  bots: 21   # Bot Board
+
+# Public repositories whose issues and PRs are never added to a board.
+# Private repositories are never searched.
+exclude_repos:
+  - config-manager
+  - openstack-tenks
+  - zuul-providers
+
+# Which board a new issue or PR goes to. The first rule whose conditions all
+# match wins; a rule without "when" matches everything. Conditions: author,
+# type (issue/pr), label, repo; each takes a single value or a list.
+intake:
+  - when:
+      author: renovate
+    board: bots
+  - board: human

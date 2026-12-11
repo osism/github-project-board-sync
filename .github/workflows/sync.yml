@@ -1,0 +1,51 @@
+---
+name: Sync project boards
+
+on:
+  schedule:
+    # Every 15 minutes, off the full hour: scheduled runs at :00 are the
+    # ones GitHub delays or drops most often.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: >-
+          Add issues and PRs created at or after this time, ISO 8601
+          (e.g. 2026-12-02 or 2026-12-02T08:00:00Z). Empty: the last 2 hours.
+        required: false
+        default: ""
+      dry-run:
+        description: Only show what would be added
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Never let a slow run overlap the next one.
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync project boards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Sync project boards
+        env:
+          GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT }}
+          SINCE: ${{ inputs.since }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          args=()
+          if [ -n "$SINCE" ]; then args+=(--since "$SINCE"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          uv run --locked --no-dev github-project-board-sync "${args[@]}"
