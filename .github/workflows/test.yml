@@ -1,0 +1,35 @@
+---
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Lint
+        run: |
+          uv run --locked ruff check
+          uv run --locked ruff format --check
+
+      - name: Test
+        run: uv run --locked pytest
+
+      - name: Check the configuration
+        run: |
+          uv run --locked python -c \
+            'from github_project_board_sync.rules import load_config; load_config("config.yml")'
